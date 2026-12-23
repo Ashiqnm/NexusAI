@@ -19,7 +19,7 @@ If the Git milestone differs, the installer stops before writing anything; send 
 ## n8n — one new two-node workflow
 Import the installed JSON file:
 ```text
-C:\Users\ashiq\NexusAI\integrations\quote_create\n8n\NexusAI-Quote-Create-Workflow.json
+%USERPROFILE%\NexusAI\integrations\quote_create\n8n\NexusAI-Quote-Create-Workflow.json
 ```
 The workflow is named NEXUS AI - QUOTATION CREATE API V1. It has exactly two nodes: Webhook → Create or confirm draft. The query and parameters are preconfigured. Do not add a third node or modify existing workflows.
 
