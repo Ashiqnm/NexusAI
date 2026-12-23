@@ -9,7 +9,7 @@ development proxy. It never contacts n8n, Supabase, Groq, Gemini or Ollama.
 ## Quick start (Windows PowerShell)
 
 ```powershell
-cd C:\Users\ashiq\NexusAI\frontend
+cd "$env:USERPROFILE\NexusAI\frontend"
 npm install
 npm run dev
 ```
