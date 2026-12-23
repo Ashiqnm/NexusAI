@@ -1,0 +1,23 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Node.js dependencies
+node_modules/
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Build files
+dist/
+build/
+
+# Local n8n data
+.n8n/
+n8n_data/
+
+# Logs
+*.log

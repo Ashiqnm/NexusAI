@@ -1,0 +1,62 @@
+{
+  "name": "NEXUS AI - QUOTATION CREATE API V1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexusai-quotations-create",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "2a920e86-1ddc-4486-bc90-36f92b3f00ca",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6a971b8f-a376-4832-9d4e-7668d53e7885"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n SELECT $1::uuid AS id, $2::uuid AS lead_id, $3::integer AS quantity,\n        $4::numeric AS unit_price, $5::numeric AS discount_percent, $6::numeric AS gst_percent\n), target AS (\n SELECT i.*,l.quantity*p.unit_price AS base_amount FROM input i\n JOIN public.sales_leads l ON l.id=i.lead_id AND l.quantity=i.quantity\n JOIN public.products p ON p.id=l.product_id AND p.is_active AND p.unit_price=i.unit_price\n WHERE l.status IN ('new','interested','qualified','proposal_sent')\n AND i.quantity BETWEEN 1 AND 10000\n AND i.unit_price BETWEEN 0 AND 100000 AND i.unit_price=round(i.unit_price,2)\n AND i.discount_percent BETWEEN 0 AND 100 AND i.discount_percent=round(i.discount_percent,2)\n AND i.gst_percent BETWEEN 0 AND 100 AND i.gst_percent=round(i.gst_percent,2)\n), discounts AS (\n SELECT t.*, round(base_amount*discount_percent/100,2) AS discount_amount FROM target t\n), subtotals AS (\n SELECT d.*, base_amount-discount_amount AS subtotal FROM discounts d\n), taxes AS (\n SELECT s.*, round(subtotal*gst_percent/100,2) AS gst_amount FROM subtotals s\n), inserted AS (\n INSERT INTO public.quotations(id,lead_id,quantity,unit_price,discount_percent,gst_percent,base_amount,discount_amount,subtotal,gst_amount,final_total,crm_demo_created)\n SELECT id,lead_id,quantity,unit_price,discount_percent,gst_percent,base_amount,discount_amount,subtotal,gst_amount,subtotal+gst_amount,true\n FROM taxes ON CONFLICT(id) DO NOTHING RETURNING id,lead_id,quantity,unit_price,discount_percent,gst_percent,base_amount,discount_amount,subtotal,gst_amount,final_total,status\n), matched AS (\n SELECT q.id,q.lead_id,q.quantity,q.unit_price,q.discount_percent,q.gst_percent,q.base_amount,q.discount_amount,q.subtotal,q.gst_amount,q.final_total,q.status FROM public.quotations q JOIN input i ON q.id=i.id\n WHERE q.lead_id=i.lead_id AND q.quantity=i.quantity AND q.unit_price=i.unit_price\n AND q.discount_percent=i.discount_percent AND q.gst_percent=i.gst_percent\n), result AS (\n SELECT * FROM inserted UNION ALL SELECT * FROM matched\n)\nSELECT CASE WHEN EXISTS(SELECT 1 FROM inserted) THEN 'created'\n WHEN EXISTS(SELECT 1 FROM matched) THEN 'already_created'\n WHEN NOT EXISTS(SELECT 1 FROM target) THEN 'unavailable' ELSE 'conflict' END AS status,\n (SELECT jsonb_build_object('id',r.id,'lead_id',r.lead_id,'quantity',r.quantity,\n 'unit_price',r.unit_price::text,'discount_percent',r.discount_percent::text,'gst_percent',r.gst_percent::text,\n 'base_amount',r.base_amount::text,'discount_amount',r.discount_amount::text,'subtotal',r.subtotal::text,\n 'gst_amount',r.gst_amount::text,'final_total',r.final_total::text,'status',r.status)\n FROM result r LIMIT 1) AS quotation;\n",
+        "options": {
+          "queryReplacement": "={{ [ $json.body.requestId, $json.body.leadId, $json.body.quantity, $json.body.unitPrice, $json.body.discountPercent, $json.body.gstPercent ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        280,
+        0
+      ],
+      "id": "f7d1ffa7-64e2-41f9-96bd-98b61a2b2ac6",
+      "name": "Create or confirm draft"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Create or confirm draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}

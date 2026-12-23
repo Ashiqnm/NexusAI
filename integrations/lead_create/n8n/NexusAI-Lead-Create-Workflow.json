@@ -1,0 +1,62 @@
+{
+  "name": "NEXUS AI - LEAD CREATE API V1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexusai-leads-create",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "9ddbcae7-82a5-4f48-aeff-bfb94279945e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "170494d1-794d-48bb-810e-4cfeac72401f"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n SELECT $1::uuid AS id, $2::uuid AS customer_id, $3::text AS sku,\n        $4::integer AS quantity, NULLIF($5::text,'null')::numeric AS budget\n), target AS (\n SELECT i.*,p.id AS product_id FROM input i\n JOIN public.customers c ON c.id=i.customer_id\n JOIN public.products p ON p.sku=i.sku AND p.is_active\n WHERE i.quantity BETWEEN 1 AND 10000\n AND (i.budget IS NULL OR (i.budget BETWEEN 0 AND 999999999999.99 AND i.budget=round(i.budget,2)))\n), inserted AS (\n INSERT INTO public.sales_leads(id,customer_id,product_id,quantity,budget,crm_demo_created)\n SELECT id,customer_id,product_id,quantity,budget,true FROM target\n ON CONFLICT(id) DO NOTHING\n RETURNING id,customer_id,product_id,quantity,budget\n), matched AS (\n SELECT l.id,l.customer_id,l.product_id,l.quantity,l.budget\n FROM public.sales_leads l JOIN target t ON l.id=t.id\n WHERE l.customer_id=t.customer_id AND l.product_id=t.product_id\n AND l.quantity=t.quantity AND l.budget IS NOT DISTINCT FROM t.budget\n), result AS (\n SELECT * FROM inserted UNION ALL SELECT * FROM matched\n)\nSELECT CASE WHEN EXISTS(SELECT 1 FROM inserted) THEN 'created'\n WHEN EXISTS(SELECT 1 FROM matched) THEN 'already_created'\n WHEN NOT EXISTS(SELECT 1 FROM target) THEN 'unavailable'\n ELSE 'conflict' END AS status,\n (SELECT jsonb_build_object('id',r.id,'customer_id',r.customer_id,'sku',i.sku,'quantity',r.quantity,'budget',r.budget::text)\n  FROM result r CROSS JOIN input i LIMIT 1) AS lead;\n",
+        "options": {
+          "queryReplacement": "={{ [ $json.body.requestId, $json.body.customerId, $json.body.sku, $json.body.quantity, $json.body.budget ?? 'null' ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        280,
+        0
+      ],
+      "id": "61afc396-ed7a-4dfc-9f6b-2b204525b8af",
+      "name": "Create or confirm lead"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Create or confirm lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}

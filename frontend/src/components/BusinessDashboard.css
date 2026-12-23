@@ -1,0 +1,76 @@
+/* Obsidian Gold BI dashboard -- scoped to the module; no global overrides. */
+.bi-page {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: radial-gradient(ellipse at 88% 0%, var(--accent-soft), transparent 37%);
+}
+.bi-inner { max-width: 1460px; margin-inline: auto; padding: clamp(18px, 3vw, 40px); padding-bottom: 48px; }
+.bi-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; }
+.bi-heading h2 { font-size: clamp(26px, 3.3vw, 38px); font-weight: 660; letter-spacing: -.038em; line-height: 1.2; }
+.bi-heading p { color: var(--text-muted); margin-top: 6px; font-size: 13px; }
+.bi-refresh { flex-shrink: 0; background: var(--surface); }
+.bi-refresh:disabled { opacity: .6; }
+.bi-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; margin-bottom: 24px; background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--radius); color: var(--text-muted); font-size: 12px; }
+.bi-scope-tag { font-size: 12px; font-weight: 650; color: var(--accent); }
+.bi-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.bi-metric { min-width: 0; display: flex; flex-direction: column; gap: 9px; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 19px; background: linear-gradient(150deg, var(--surface-2), var(--surface) 76%); }
+.bi-metric-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: 13px; font-weight: 550; }
+.bi-metric-icon { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; color: var(--accent); border: 1px solid var(--border); border-radius: 9px; background: var(--accent-soft); }
+.bi-metric-value { font-size: clamp(29px, 3.1vw, 43px); line-height: 1.15; color: var(--text); font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bi-metric-detail { font-size: 12px; color: var(--text-dim); margin-top: auto; }
+.bi-warning { --bi-tone: var(--warn); --bi-tone-bg: var(--warn-soft); }
+.bi-danger { --bi-tone: var(--danger); --bi-tone-bg: var(--danger-soft); }
+.bi-warning .bi-metric-icon, .bi-danger .bi-metric-icon { color: var(--bi-tone); background: var(--bi-tone-bg); }
+.bi-grid { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.bi-panel { min-width: 0; padding: 20px 22px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); }
+.bi-wide { grid-column: 1 / -1; }
+.bi-panel-head { margin-bottom: 20px; }
+.bi-panel-head h3 { font-size: 17px; font-weight: 640; letter-spacing: -.012em; }
+.bi-panel-head p { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+.bi-bars { display: grid; gap: 16px; }
+.bi-bar-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; color: var(--text-muted); font-size: 13px; }
+.bi-bar-label strong { font-weight: 620; color: var(--text); font-variant-numeric: tabular-nums; }
+.bi-bar-track { height: 8px; margin-top: 8px; overflow: hidden; background: var(--surface-3); border-radius: 999px; }
+.bi-bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold-deep), var(--accent)); }
+.bi-alert-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.bi-alert-stat { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--bi-tone-bg); color: var(--bi-tone); font-size: 13px; }
+.bi-alert-stat strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.bi-table-wrap { overflow-x: auto; }
+.bi-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.bi-table th { white-space: nowrap; text-align: left; color: var(--text-dim); font-weight: 550; padding: 10px 12px; border-bottom: 1px solid var(--border-strong); }
+.bi-table td { padding: 13px 12px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.bi-table tbody tr:last-child td { border-bottom: none; }
+.bi-table th:first-child, .bi-table td:first-child { padding-left: 0; }
+.bi-table th:last-child, .bi-table td:last-child { padding-right: 0; }
+.bi-table code { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.bi-status { display: inline-flex; white-space: nowrap; font-size: 11px; padding: 4px 9px; border-radius: 999px; color: var(--bi-tone, var(--accent)); background: var(--bi-tone-bg, var(--accent-soft)); }
+.bi-status-list { display: grid; gap: 0; }
+.bi-status-list li { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+.bi-status-list li:last-child { border-bottom: 0; }
+.bi-status-list strong { color: var(--text); font-weight: 620; }
+.bi-empty { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 13px; padding: 8px 0; }
+.bi-state { margin-top: 22px; min-height: 285px; display: grid; align-content: center; justify-items: center; text-align: center; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px; background: var(--surface); }
+.bi-state > svg { color: var(--accent); }
+.bi-state h3 { font-size: 18px; }
+.bi-state p { max-width: 420px; color: var(--text-muted); font-size: 14px; }
+.bi-state .btn { margin-top: 8px; }
+.bi-error > svg { color: var(--danger); }
+.bi-footnote { display: flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 12px; color: var(--text-dim); }
+.bi-footnote svg { flex-shrink: 0; }
+@media (min-width: 1600px) { .bi-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); } .bi-metric { padding: 15px; } }
+@media (max-width: 1050px) { .bi-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) {
+  .bi-grid { grid-template-columns: minmax(0, 1fr); }
+  .bi-inner { padding: 17px 14px 30px; }
+  .bi-panel { padding: 17px 15px; }
+  .bi-metric { padding: 13px; }
+  .bi-metric-top { font-size: 12px; }
+  .bi-metric-icon { width: 28px; height: 28px; }
+  .bi-heading h2 { font-size: 25px; }
+}
+@media (max-width: 375px) {
+  .bi-heading { align-items: flex-start; flex-direction: column; }
+  .bi-kpis { grid-template-columns: minmax(0, 1fr); }
+}

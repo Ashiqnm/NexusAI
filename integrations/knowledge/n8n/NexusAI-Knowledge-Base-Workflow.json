@@ -1,0 +1,62 @@
+{
+  "name": "NEXUS AI - KNOWLEDGE BASE API V1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexusai-knowledge-base",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "3de9bf3e-cf50-42c4-a4ee-bf6f929c64c4",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "92e060dc-7b6d-419b-aaf3-4365a37f7528"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n SELECT convert_from(decode($1::text,'base64'),'UTF8')::jsonb p\n), incoming AS (\n SELECT p->>'title' title,p->>'category' category,p->>'hash' content_hash,\n 'workspace-upload:'||(p->>'hash') source_key,p->'chunks' chunks\n FROM input WHERE p->>'action'='ingest' AND p->>'hash' ~ '^[a-f0-9]{64}$'\n AND length(p->>'title') BETWEEN 1 AND 150 AND p->>'category' IN ('policy','manual','faq','sop','other')\n AND CASE WHEN jsonb_typeof(p->'chunks')='array' THEN jsonb_array_length(p->'chunks') BETWEEN 1 AND 40 ELSE false END\n), inserted_doc AS (\n INSERT INTO nexus_knowledge.documents(source_key,title,category,content_hash)\n SELECT source_key,title,category,content_hash FROM incoming\n ON CONFLICT(source_key,content_hash) DO NOTHING\n RETURNING id,source_key,title,category,content_hash,created_at\n), inserted_chunks AS (\n INSERT INTO nexus_knowledge.chunks(document_id,chunk_index,content,source_section,embedding_model,embedding)\n SELECT d.id,(e.ord-1)::int,e.item->>'content',e.item->>'section','all-minilm:22m',\n (e.item->'embedding')::text::extensions.vector(384)\n FROM inserted_doc d CROSS JOIN incoming i CROSS JOIN LATERAL jsonb_array_elements(i.chunks) WITH ORDINALITY e(item,ord)\n RETURNING document_id\n), matched AS (\n SELECT d.id,d.source_key,d.title,d.category,d.content_hash,d.created_at,\n (SELECT count(*) FROM nexus_knowledge.chunks c WHERE c.document_id=d.id)::int chunk_count\n FROM nexus_knowledge.documents d JOIN incoming i ON d.source_key=i.source_key AND d.content_hash=i.content_hash\n), confirmed AS (\n SELECT d.*,(SELECT count(*) FROM inserted_chunks c WHERE c.document_id=d.id)::int chunk_count FROM inserted_doc d\n UNION ALL SELECT * FROM matched\n), list_rows AS (\n SELECT d.id,d.title,d.source_key,d.category,d.created_at,\n (SELECT count(*) FROM nexus_knowledge.chunks c WHERE c.document_id=d.id)::int chunk_count\n FROM nexus_knowledge.documents d CROSS JOIN input i WHERE i.p->>'action'='list'\n), search_input AS MATERIALIZED (\n SELECT (p->'embedding')::text::extensions.vector(384) query_vector FROM input WHERE p->>'action'='search'\n), ranked AS (\n SELECT d.id document_id,d.title,d.category,c.source_section section,c.chunk_index,c.content,\n 1-(c.embedding OPERATOR(extensions.<=>) s.query_vector) similarity\n FROM search_input s CROSS JOIN nexus_knowledge.chunks c JOIN nexus_knowledge.documents d ON d.id=c.document_id\n WHERE c.embedding_model='all-minilm:22m'\n AND (c.embedding OPERATOR(extensions.<=>) s.query_vector) <= 0.65\n ORDER BY similarity DESC,d.id,c.chunk_index LIMIT 5\n)\nSELECT CASE WHEN p->>'action'='list' THEN 'listed' WHEN p->>'action'='search' THEN 'searched'\n WHEN EXISTS(SELECT 1 FROM inserted_doc) THEN 'indexed'\n WHEN EXISTS(SELECT 1 FROM matched WHERE chunk_count>0) THEN 'already_indexed'\n ELSE 'conflict' END status,\n CASE WHEN p->>'action'='list' THEN (SELECT coalesce(jsonb_agg(to_jsonb(l) ORDER BY l.created_at DESC,l.id),'[]'::jsonb) FROM list_rows l) END documents,\n CASE WHEN p->>'action'='search' THEN (SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.similarity DESC,r.document_id,r.chunk_index),'[]'::jsonb) FROM ranked r) END sources,\n (SELECT to_jsonb(c) FROM confirmed c LIMIT 1) document\nFROM input;\n",
+        "options": {
+          "queryReplacement": "={{ [ $json.body.payload64 ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        280,
+        0
+      ],
+      "id": "f645e9ff-0f5f-41a5-8afe-035f088aa03d",
+      "name": "Index or retrieve knowledge"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Index or retrieve knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}

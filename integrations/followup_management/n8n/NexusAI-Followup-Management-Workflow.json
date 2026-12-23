@@ -1,0 +1,62 @@
+{
+  "name": "NEXUS AI - FOLLOW-UP MANAGEMENT API V1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexusai-followup-management",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "71ce66b5-7180-4c73-b39c-cb800705783e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "71e15570-7247-434b-8866-033506ef01db"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n SELECT $1::text action,$2::uuid target,$3::timestamptz scheduled_at,$4::text channel,$5::text outcome\n), inserted AS (\n INSERT INTO public.follow_ups(lead_id,quotation_id,scheduled_at,channel,crm_demo_created)\n SELECT q.lead_id,q.id,i.scheduled_at,i.channel,true FROM input i JOIN public.quotations q ON q.id=i.target\n WHERE i.action='schedule' AND q.status='approved' AND i.channel IN ('email','phone','other')\n AND i.scheduled_at>statement_timestamp() AND i.scheduled_at<=statement_timestamp()+interval '365 days'\n ON CONFLICT(quotation_id) DO NOTHING\n RETURNING id,lead_id,quotation_id,scheduled_at,channel,status,completed_at,crm_resolved_at,crm_resolved_by\n), resolved AS (\n UPDATE public.follow_ups f SET status=i.outcome FROM input i\n WHERE i.action='resolve' AND f.id=i.target AND f.status='pending' AND i.outcome IN ('completed','cancelled')\n RETURNING f.id,f.lead_id,f.quotation_id,f.scheduled_at,f.channel,f.status,f.completed_at,f.crm_resolved_at,f.crm_resolved_by\n), matched AS (\n SELECT f.id,f.lead_id,f.quotation_id,f.scheduled_at,f.channel,f.status,f.completed_at,f.crm_resolved_at,f.crm_resolved_by\n FROM public.follow_ups f CROSS JOIN input i\n WHERE (i.action='schedule' AND f.quotation_id=i.target AND f.scheduled_at=i.scheduled_at AND f.channel=i.channel)\n OR (i.action='resolve' AND f.id=i.target AND f.status=i.outcome AND i.outcome IN ('completed','cancelled') AND f.crm_resolved_at IS NOT NULL)\n), result AS (\n SELECT * FROM inserted UNION ALL SELECT * FROM resolved UNION ALL SELECT * FROM matched\n)\nSELECT CASE WHEN i.action='list' THEN 'listed'\n WHEN EXISTS(SELECT 1 FROM inserted) THEN 'scheduled'\n WHEN EXISTS(SELECT 1 FROM resolved) THEN 'resolved'\n WHEN EXISTS(SELECT 1 FROM matched) THEN CASE WHEN i.action='schedule' THEN 'already_scheduled' ELSE 'already_resolved' END\n ELSE 'conflict' END AS status,\n CASE WHEN i.action='list' THEN (SELECT coalesce(jsonb_agg(q.id ORDER BY q.id),'[]'::jsonb) FROM public.quotations q WHERE q.status='approved') END AS quote_ids,\n CASE WHEN i.action='list' THEN (SELECT coalesce(jsonb_agg(jsonb_build_object('id',f.id,'lead_id',f.lead_id,\n 'quotation_id',f.quotation_id,'scheduled_at',f.scheduled_at,'channel',f.channel,'status',f.status,'completed_at',f.completed_at,\n 'crm_resolved_at',f.crm_resolved_at,'crm_resolved_by',f.crm_resolved_by) ORDER BY f.scheduled_at,f.id),'[]'::jsonb) FROM public.follow_ups f) END AS followups,\n (SELECT to_jsonb(r) FROM result r LIMIT 1) AS followup\nFROM input i;\n",
+        "options": {
+          "queryReplacement": "={{ [ $json.body.action, $json.body.target, $json.body.scheduledAt, $json.body.channel, $json.body.outcome ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        280,
+        0
+      ],
+      "id": "1a3d74ba-1cee-45dc-9c15-6b545822ba2d",
+      "name": "List, schedule or resolve follow-up"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "List, schedule or resolve follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}

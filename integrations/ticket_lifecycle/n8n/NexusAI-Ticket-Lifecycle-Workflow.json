@@ -1,0 +1,62 @@
+{
+  "name": "NEXUS AI - TICKET LIFECYCLE API V1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexusai-ticket-lifecycle",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "ca577612-9d45-4614-8257-cb9a06b9917a",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "68e99428-750a-4b16-922d-cafb60607cdf"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n SELECT convert_from(decode($1::text,'base64'),'UTF8')::jsonb p\n), incoming AS (\n SELECT (p->>'request_id')::uuid request_id,(p->>'ticket_id')::uuid ticket_id,\n p->>'from_status' from_status,p->>'to_status' to_status,p->>'reason' reason\n FROM input WHERE p->>'action'='transition' AND length(btrim(p->>'reason')) BETWEEN 1 AND 500\n AND ((p->>'from_status'='open' AND p->>'to_status' IN ('in_progress','escalated')) OR\n (p->>'from_status'='in_progress' AND p->>'to_status' IN ('escalated','resolved')) OR\n (p->>'from_status'='escalated' AND p->>'to_status' IN ('in_progress','resolved')) OR\n (p->>'from_status'='resolved' AND p->>'to_status' IN ('in_progress','closed')))\n), inserted AS (\n INSERT INTO nexus_support.ticket_status_events(request_id,ticket_id,from_status,to_status,reason)\n SELECT i.request_id,i.ticket_id,i.from_status,i.to_status,i.reason\n FROM incoming i JOIN nexus_support.tickets t ON t.id=i.ticket_id AND t.status=i.from_status\n WHERE NOT EXISTS(SELECT 1 FROM nexus_support.ticket_status_events e WHERE e.request_id=i.request_id)\n RETURNING request_id,ticket_id,from_status,to_status,reason,changed_at,changed_by\n), matched AS (\n SELECT e.request_id,e.ticket_id,e.from_status,e.to_status,e.reason,e.changed_at,e.changed_by\n FROM incoming i JOIN nexus_support.ticket_status_events e ON e.request_id=i.request_id\n WHERE e.ticket_id=i.ticket_id AND e.from_status=i.from_status AND e.to_status=i.to_status AND e.reason=i.reason\n), confirmed AS (\n SELECT * FROM inserted UNION ALL SELECT * FROM matched\n)\nSELECT CASE WHEN p->>'action'='list' THEN 'listed'\n WHEN EXISTS(SELECT 1 FROM inserted) THEN 'changed'\n WHEN EXISTS(SELECT 1 FROM matched) THEN 'already_changed'\n ELSE 'conflict' END status,\n CASE WHEN p->>'action'='list' THEN (SELECT coalesce(jsonb_agg(jsonb_build_object('id',t.id,'status',t.status) ORDER BY t.id),'[]'::jsonb) FROM nexus_support.tickets t) END tickets,\n CASE WHEN p->>'action'='list' THEN (SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.changed_at DESC,e.request_id),'[]'::jsonb) FROM nexus_support.ticket_status_events e) END events,\n (SELECT to_jsonb(c) FROM confirmed c LIMIT 1) event\nFROM input;\n",
+        "options": {
+          "queryReplacement": "={{ [ $json.body.payload64 ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        280,
+        0
+      ],
+      "id": "59d8fafa-9e98-482e-823c-b75a38d0c3b5",
+      "name": "List or change ticket status"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "List or change ticket status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}

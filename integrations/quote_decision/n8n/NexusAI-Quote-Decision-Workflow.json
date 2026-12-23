@@ -1,0 +1,62 @@
+{
+  "name": "NEXUS AI - QUOTATION DECISION API V1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexusai-quotation-decisions",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "83afe468-423a-4ab8-97e5-0cc632939f3b",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7a22d947-2548-4437-ab04-7ff8f018804e"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (\n SELECT $1::text AS action, $2::uuid AS id, $3::text AS decision, btrim($4::text) AS reason\n), changed AS (\n UPDATE public.quotations q\n SET status=i.decision, decision_reason=i.reason\n FROM input i\n WHERE i.action='decide' AND q.id=i.id AND q.status='draft'\n AND i.decision IN ('approved','rejected') AND length(i.reason) BETWEEN 1 AND 500 AND i.reason ~ '[^[:space:]]'\n RETURNING q.id,q.status,q.decision_reason,q.decided_at,q.decided_by\n), matched AS (\n SELECT q.id,q.status,q.decision_reason,q.decided_at,q.decided_by\n FROM public.quotations q JOIN input i ON q.id=i.id\n WHERE i.action='decide' AND q.status=i.decision AND i.decision IN ('approved','rejected') AND q.decision_reason=i.reason\n AND q.decided_at IS NOT NULL AND q.decided_by=current_user::text\n), result AS (\n SELECT * FROM changed UNION ALL SELECT * FROM matched\n)\nSELECT CASE WHEN i.action='list' THEN 'listed'\n WHEN EXISTS(SELECT 1 FROM changed) THEN 'decided'\n WHEN EXISTS(SELECT 1 FROM matched) THEN 'already_decided' ELSE 'conflict' END AS status,\n CASE WHEN i.action='list' THEN (\n SELECT coalesce(jsonb_agg(jsonb_build_object('id',q.id,'status',q.status,'decision_reason',q.decision_reason,\n 'decided_at',q.decided_at,'decided_by',q.decided_by) ORDER BY q.decided_at DESC NULLS FIRST,q.id),'[]'::jsonb)\n FROM public.quotations q WHERE q.status IN ('draft','approved','rejected')\n ) ELSE NULL END AS quotations,\n (SELECT to_jsonb(r) FROM result r LIMIT 1) AS quotation\nFROM input i;\n",
+        "options": {
+          "queryReplacement": "={{ [ $json.body.action, $json.body.quotationId, $json.body.decision, $json.body.reason ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        280,
+        0
+      ],
+      "id": "4e819aeb-6c99-440c-8d56-b940c2071f7c",
+      "name": "List or decide CRM quotation"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "List or decide CRM quotation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {}
+}
