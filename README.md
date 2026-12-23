@@ -1,6 +1,6 @@
-[![NexusAI · Business operations assistant](docs/media/nexus-banner.jpg)](https://ashiqnm.cuddlytortoise512.chatgpt.site/#watch-nexusai)
+[![NexusAI · Business operations assistant](docs/media/nexus-banner.jpg)](https://ashiqnm.github.io/ashiqportfolio/#watch-nexusai)
 
-[**Watch the 1:34 walkthrough**](https://ashiqnm.cuddlytortoise512.chatgpt.site/#watch-nexusai) &nbsp; · &nbsp; [Architecture](docs/nexusai/ARCHITECTURE.md) &nbsp; · &nbsp; [Tests](docs/nexusai/TEST_REPORT.md) &nbsp; · &nbsp; [Ashiq’s portfolio](https://ashiqnm.cuddlytortoise512.chatgpt.site/)
+[**Watch the 1:34 walkthrough**](https://ashiqnm.github.io/ashiqportfolio/#watch-nexusai) &nbsp; · &nbsp; [Architecture](docs/nexusai/ARCHITECTURE.md) &nbsp; · &nbsp; [Tests](docs/nexusai/TEST_REPORT.md) &nbsp; · &nbsp; [Ashiq’s portfolio](https://ashiqnm.github.io/ashiqportfolio/)
 
 # NexusAI
 
