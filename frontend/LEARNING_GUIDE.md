@@ -34,7 +34,7 @@ you exactly what to look for.
 Extract the zip so the folder lands at:
 
 ```
-C:\Users\ashiq\NexusAI\frontend
+%USERPROFILE%\NexusAI\frontend
 ```
 
 Your existing `backend` folder next to it is not touched by anything in this project.
@@ -49,7 +49,7 @@ npm -v
 ### 1.3 Install dependencies (once)
 
 ```powershell
-cd C:\Users\ashiq\NexusAI\frontend
+cd "$env:USERPROFILE\NexusAI\frontend"
 npm install
 ```
 
@@ -69,7 +69,7 @@ Expected output: `project: NexusAI` and `status: running`.
 ### 1.5 Start the frontend (Terminal 2)
 
 ```powershell
-cd C:\Users\ashiq\NexusAI\frontend
+cd "$env:USERPROFILE\NexusAI\frontend"
 npm run dev
 ```
 
@@ -349,11 +349,11 @@ codes you can't trigger on demand.
 
 ```powershell
 # Terminal 1 (mock on port 8001, so it can't clash with your real backend)
-cd C:\Users\ashiq\NexusAI\frontend
+cd "$env:USERPROFILE\NexusAI\frontend"
 python dev-tools\mock-backend.py
 
 # Terminal 2 (point the proxy at the mock)
-cd C:\Users\ashiq\NexusAI\frontend
+cd "$env:USERPROFILE\NexusAI\frontend"
 $env:NEXUS_BACKEND_URL = "http://127.0.0.1:8001"
 npm run dev
 ```
@@ -449,7 +449,7 @@ In Edge/Chrome press `Ctrl+Shift+M` (device toolbar) and choose a phone width (3
 ### Test 8: Production build
 
 ```powershell
-cd C:\Users\ashiq\NexusAI\frontend
+cd "$env:USERPROFILE\NexusAI\frontend"
 npm run build
 ```
 
