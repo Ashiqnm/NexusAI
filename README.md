@@ -1,9 +1,12 @@
+[![NexusAI · Business operations assistant](docs/media/nexus-banner.jpg)](https://ashiqnm.cuddlytortoise512.chatgpt.site/#watch-nexusai)
+
+[**Watch the 1:34 walkthrough**](https://ashiqnm.cuddlytortoise512.chatgpt.site/#watch-nexusai) &nbsp; · &nbsp; [Architecture](docs/nexusai/ARCHITECTURE.md) &nbsp; · &nbsp; [Tests](docs/nexusai/TEST_REPORT.md) &nbsp; · &nbsp; [Ashiq’s portfolio](https://ashiqnm.cuddlytortoise512.chatgpt.site/)
+
 # NexusAI
-## Intelligent Business Operations Agent
 
-A full-stack development MVP for coordinating sales, internal company knowledge, customer support and operational analytics through connected, authenticated business services.
+**Which products are out of stock, and how many support tickets are active?** Ask both questions at once. A local Qwen3 model routes the request to the sales catalog and support dashboard. Each result names its source.
 
-NexusAI combines a React workspace, FastAPI backend, self-hosted n8n workflows, a PostgreSQL/pgvector data layer and locally running Ollama models. The project demonstrates how an AI system can retrieve business facts, route requests across modules and support human-controlled operations without granting a language model unrestricted database access.
+NexusAI brings sales, document search, customer support and operational analytics into one signed-in workspace. The supervisor can read records. A person must approve a quotation or confirm a ticket change in the relevant module.
 
 **Status:** Five-module MVP implemented and exercised using fictional development data. Not production-ready; public deployment, tenant isolation and security review remain future work.
 
