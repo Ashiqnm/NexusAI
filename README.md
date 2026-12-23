@@ -1,4 +1,4 @@
-﻿# NexusAI
+# NexusAI
 ## Intelligent Business Operations Agent
 
 A full-stack development MVP for coordinating sales, internal company knowledge, customer support and operational analytics through connected, authenticated business services.
@@ -49,7 +49,7 @@ See [Architecture](docs/nexusai/ARCHITECTURE.md) for data flow and authorization
 
 ## Stack
 
-React Â· Vite Â· JavaScript Â· Python Â· FastAPI Â· n8n Â· Docker Â· Supabase Auth Â· PostgreSQL Â· pgvector Â· Ollama Â· Qwen3 4B Instruct Â· all-MiniLM embeddings (384-dimensional).
+React · Vite · JavaScript · Python · FastAPI · n8n · Docker · Supabase Auth · PostgreSQL · pgvector · Ollama · Qwen3 4B Instruct · all-MiniLM embeddings (384-dimensional).
 
 ## Demo
 
@@ -75,5 +75,4 @@ This documentation describes the existing working NexusAI development installati
 
 ## Author
 
-Ashiq NM â€” B.Tech Computer Science and Engineering (AI & ML).
-
+Ashiq NM — B.Tech Computer Science and Engineering (AI & ML).
