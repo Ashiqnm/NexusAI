@@ -79,3 +79,8 @@ This documentation describes the existing working NexusAI development installati
 ## Author
 
 Ashiq NM — B.Tech Computer Science and Engineering (AI & ML).
+
+
+## Licence
+
+© 2026 Ashiq NM. All rights reserved. No permission to use, copy, run, modify or distribute this code without written permission. See [LICENSE](LICENSE).
